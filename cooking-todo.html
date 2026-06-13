@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cooking To-Do List Generator</title>
+  <meta name="description" content="AI-powered personalized meal planner with grocery lists, ingredient substitutions, and budget tracking.">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --primary:       #BF4500;
+      --primary-btn:   #D15200;
+      --primary-hover: #A33A00;
+      --primary-tint:  #FFF0E8;
+      --bg:            #FFF9F5;
+      --card:          #FFFFFF;
+      --text:          #1C1A18;
+      --muted:         #6B6560;
+      --border:        #E8DDD5;
+      --success:       #1A5C35;
+      --success-bg:    #D3EDDA;
+      --success-bdr:   #6FC08A;
+      --danger:        #8C2213;
+      --danger-bg:     #FDEAE5;
+      --danger-bdr:    #E8A090;
+      --radius:        12px;
+      --shadow:        0 2px 8px rgba(0,0,0,.08);
+      --shadow-lg:     0 4px 20px rgba(0,0,0,.12);
+      --ff:            -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    }
+
+    body {
+      font-family: var(--ff);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* ── Header ─────────────────────────────────────────────────────── */
+    header {
+      background: linear-gradient(135deg, #A33A00 0%, #D15200 100%);
+      color: #fff;
+      padding: 2rem 1.5rem 1.75rem;
+      text-align: center;
+    }
+    header h1 { font-size: clamp(1.4rem, 4vw, 2.25rem); font-weight: 700; letter-spacing: -.4px; }
+    header p  { margin-top: .4rem; opacity: .88; font-size: 1rem; }
+
+    /* ── Layout ──────────────────────────────────────────────────────── */
+    main {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    /* ── Cards ───────────────────────────────────────────────────────── */
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1.75rem;
+      border: 1px solid var(--border);
+    }
+    .card > h2 {
+      font-size: 1.15rem;
+      font-weight: 600;
+      margin-bottom: 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+    }
+
+    /* ── Form grid ───────────────────────────────────────────────────── */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 1rem;
+    }
+    .fg { display: flex; flex-direction: column; gap: .35rem; }
+
+    label {
+      font-size: .875rem;
+      font-weight: 500;
+      color: var(--text);
+    }
+    .hint {
+      font-size: .775rem;
+      color: var(--muted);
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="password"],
+    select,
+    textarea {
+      width: 100%;
+      padding: .575rem .85rem;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: .925rem;
+      font-family: var(--ff);
+      color: var(--text);
+      background: #FAFAF9;
+      transition: border-color .18s, box-shadow .18s;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary-btn);
+      box-shadow: 0 0 0 3px rgba(209,82,0,.15);
+      background: #fff;
+    }
+    textarea { resize: vertical; min-height: 76px; }
+
+    /* Select arrow */
+    .sel-wrap { position: relative; }
+    .sel-wrap::after {
+      content: '▾';
+      position: absolute;
+      right: .85rem; top: 50%;
+      transform: translateY(-50%);
+      pointer-events: none;
+      color: var(--muted);
+      font-size: .85rem;
+    }
+    .sel-wrap select { padding-right: 2rem; appearance: none; }
+
+    /* Checkbox chips */
+    .chip-group { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .2rem; }
+    .chip {
+      display: flex;
+      align-items: center;
+      gap: .35rem;
+      padding: .28rem .7rem;
+      border: 1.5px solid var(--border);
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: .845rem;
+      transition: all .18s;
+      background: #FAFAF9;
+      user-select: none;
+    }
+    .chip:hover { border-color: var(--primary-btn); background: var(--primary-tint); }
+    .chip input[type="checkbox"] { accent-color: var(--primary-btn); cursor: pointer; width: auto; padding: 0; }
+    .chip:has(input:checked) { border-color: var(--primary); background: var(--primary-tint); font-weight: 500; color: var(--primary); }
+
+    /* Key row */
+    .key-row { display: flex; gap: .5rem; }
+    .key-row input { flex: 1; }
+
+    /* ── Buttons ─────────────────────────────────────────────────────── */
+    button { cursor: pointer; font-family: var(--ff); }
+    .btn-primary {
+      background: var(--primary-btn);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: .72rem 1.6rem;
+      font-size: .975rem;
+      font-weight: 600;
+      width: 100%;
+      margin-top: 1rem;
+      transition: background .18s, transform .1s;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-primary:active { transform: scale(.99); }
+    .btn-primary:disabled { opacity: .58; cursor: not-allowed; }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--primary);
+      border: 1.5px solid var(--primary-btn);
+      border-radius: 8px;
+      padding: .38rem .9rem;
+      font-size: .845rem;
+      font-weight: 500;
+      transition: all .18s;
+      white-space: nowrap;
+    }
+    .btn-ghost:hover { background: var(--primary-tint); }
+
+    /* ── Error block ─────────────────────────────────────────────────── */
+    .err-block {
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-bdr);
+      border-radius: 8px;
+      padding: .7rem 1rem;
+      margin-top: .75rem;
+      color: var(--danger);
+      font-size: .875rem;
+    }
+    .err-block ul { padding-left: 1.2rem; }
+    .err-block li { margin-top: .15rem; }
+
+    /* ── Loading ─────────────────────────────────────────────────────── */
+    #loading {
+      text-align: center;
+      padding: 3rem 1.5rem;
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+    .spinner {
+      width: 44px; height: 44px;
+      border: 4px solid var(--border);
+      border-top-color: var(--primary-btn);
+      border-radius: 50%;
+      animation: spin .85s linear infinite;
+      margin: 0 auto 1rem;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #loading p { color: var(--muted); font-size: .9rem; }
+
+    /* ── Results ─────────────────────────────────────────────────────── */
+    #results { display: flex; flex-direction: column; gap: 1.5rem; }
+
+    .sec-title {
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: .45rem;
+    }
+
+    /* Budget banner */
+    .budget-banner {
+      border-radius: 10px;
+      padding: 1.1rem 1.4rem;
+      display: flex;
+      align-items: flex-start;
+      gap: .75rem;
+    }
+    .budget-banner.ok   { background: var(--success-bg); color: var(--success); border: 1.5px solid var(--success-bdr); }
+    .budget-banner.over { background: var(--danger-bg);  color: var(--danger);  border: 1.5px solid var(--danger-bdr); }
+    .budget-banner .icon { font-size: 1.5rem; line-height: 1; flex-shrink: 0; }
+    .budget-banner .verdict { font-size: 1rem; font-weight: 700; }
+    .budget-banner .sub { font-size: .845rem; margin-top: .2rem; font-weight: 400; }
+
+    .budget-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: .65rem;
+      margin-top: .9rem;
+    }
+    .budget-tile {
+      background: rgba(255,255,255,.65);
+      border-radius: 8px;
+      padding: .6rem .9rem;
+    }
+    .budget-tile .tlabel { font-size: .755rem; color: var(--muted); }
+    .budget-tile .tval   { font-size: 1.05rem; font-weight: 700; margin-top: .05rem; }
+
+    .swap-list { display: flex; flex-direction: column; gap: .4rem; margin-top: .65rem; }
+    .swap-row {
+      display: flex;
+      align-items: center;
+      gap: .45rem;
+      font-size: .845rem;
+      background: rgba(255,255,255,.6);
+      border-radius: 6px;
+      padding: .35rem .7rem;
+      flex-wrap: wrap;
+    }
+    .swap-arr  { color: var(--primary); font-weight: 700; }
+    .swap-save { margin-left: auto; font-weight: 600; color: var(--success); font-size: .78rem; }
+    .swap-note { color: var(--muted); font-size: .775rem; }
+
+    /* Meal cards */
+    .meals-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; }
+    .meal-card {
+      background: #FFF8F2;
+      border-radius: 10px;
+      padding: 1.1rem;
+      border: 1px solid var(--border);
+    }
+    .meal-card .meal-type {
+      font-size: .78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      color: var(--primary);
+      margin-bottom: .2rem;
+    }
+    .meal-card .dish { font-size: 1rem; font-weight: 600; margin-bottom: .25rem; }
+    .meal-card .desc { font-size: .845rem; color: var(--muted); margin-bottom: .6rem; }
+    .meal-card .cost-tag {
+      display: inline-block;
+      background: var(--primary-btn);
+      color: #fff;
+      font-size: .755rem;
+      font-weight: 600;
+      padding: .15rem .55rem;
+      border-radius: 10px;
+      margin-bottom: .75rem;
+    }
+    .steps-label { font-size: .755rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; margin-bottom: .3rem; }
+
+    /* Checklists */
+    .checklist { list-style: none; display: flex; flex-direction: column; gap: .35rem; }
+    .checklist li { display: flex; align-items: flex-start; gap: .45rem; font-size: .845rem; line-height: 1.45; }
+    .checklist li input[type="checkbox"] {
+      width: 15px; height: 15px; flex-shrink: 0; margin-top: .12rem;
+      accent-color: var(--primary-btn); cursor: pointer;
+    }
+    .checklist li label { cursor: pointer; transition: opacity .18s; }
+    .checklist li input:checked ~ label { text-decoration: line-through; opacity: .45; }
+
+    /* Grocery */
+    .grocery-cat { margin-bottom: 1.15rem; }
+    .grocery-cat h3 {
+      font-size: .775rem;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: .45rem;
+      padding-bottom: .3rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .g-item { display: flex; align-items: center; gap: .45rem; padding: .28rem 0; font-size: .9rem; }
+    .g-item input[type="checkbox"] { accent-color: var(--primary-btn); cursor: pointer; flex-shrink: 0; }
+    .g-item label { flex: 1; cursor: pointer; }
+    .g-item label.done { text-decoration: line-through; opacity: .4; }
+    .g-qty  { font-size: .775rem; color: var(--primary); font-weight: 500; white-space: nowrap; }
+    .g-cost { font-size: .775rem; color: var(--muted); white-space: nowrap; }
+    .have-tag {
+      font-size: .7rem;
+      background: var(--success-bg);
+      color: var(--success);
+      padding: .1rem .42rem;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+
+    /* Substitutions */
+    .sub-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: .85rem 1rem;
+      margin-bottom: .7rem;
+    }
+    .sub-card .s-name { font-weight: 600; font-size: .935rem; }
+    .sub-card .s-why  { font-size: .8rem; color: var(--muted); margin: .15rem 0 .5rem; }
+    .sub-alts { display: flex; flex-direction: column; gap: .3rem; }
+    .sub-alt  { font-size: .855rem; display: flex; gap: .35rem; }
+    .sub-alt::before { content: '→'; color: var(--primary); font-weight: 700; flex-shrink: 0; }
+    .sub-alt strong { white-space: nowrap; }
+    .sub-alt span { color: var(--muted); }
+
+    /* Actions bar */
+    .action-bar { display: flex; gap: .65rem; flex-wrap: wrap; margin-top: -.25rem; }
+
+    /* Tests */
+    #tests-section details summary {
+      font-size: .875rem;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: .4rem;
+      padding: .1rem 0;
+    }
+    #tests-section details summary::before { content: '▶'; font-size: .65rem; transition: transform .2s; }
+    #tests-section details[open] summary::before { transform: rotate(90deg); }
+
+    .t-row { display: flex; align-items: flex-start; gap: .5rem; padding: .4rem 0; border-bottom: 1px solid var(--border); font-size: .845rem; }
+    .t-row:last-child { border: none; }
+    .t-pass { color: var(--success); }
+    .t-fail { color: var(--danger); }
+    .t-name { flex: 1; }
+    .t-err  { font-size: .775rem; color: var(--danger); }
+    #t-summary { margin-top: .7rem; font-size: .845rem; font-weight: 600; padding: .45rem .7rem; background: #F5F4F2; border-radius: 6px; }
+
+    /* Utility */
+    .hidden { display: none !important; }
+    .mt-1   { margin-top: 1rem; }
+    .divider { height: 1px; background: var(--border); margin: .75rem 0; }
+
+    :focus-visible { outline: 2.5px solid var(--primary-btn); outline-offset: 2px; }
+
+    footer { text-align: center; padding: 2rem 1.5rem; color: var(--muted); font-size: .8rem; }
+
+    @media (max-width: 580px) {
+      main { padding: 1rem; }
+      .card { padding: 1.2rem; }
+      .meals-grid { grid-template-columns: 1fr; }
+    }
+    @media print {
+      header { background: none !important; color: var(--text) !important; }
+      #config-section, #input-section, #tests-section, #loading, .action-bar { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🍳 Cooking To-Do List Generator</h1>
+  <p>AI-powered meal planning tailored to your day, budget &amp; preferences</p>
+</header>
+
+<main>
+
+  <!-- ── API Key ───────────────────────────────────────────────────── -->
+  <section id="config-section" class="card" aria-label="API configuration">
+    <h2>🔑 API Configuration</h2>
+    <div class="fg">
+      <label for="api-key">Anthropic API Key <span aria-hidden="true">*</span></label>
+      <div class="key-row">
+        <input type="password" id="api-key" name="api-key"
+          placeholder="sk-ant-api03-…"
+          autocomplete="off" spellcheck="false"
+          aria-required="true" aria-describedby="key-hint">
+        <button type="button" class="btn-ghost" id="toggle-key"
+          aria-label="Toggle API key visibility" aria-pressed="false">Show</button>
+      </div>
+      <p class="hint" id="key-hint">Sent only to Anthropic's API — never stored anywhere else. Get one at console.anthropic.com.</p>
+    </div>
+  </section>
+
+  <!-- ── Inputs ────────────────────────────────────────────────────── -->
+  <section id="input-section" class="card" aria-label="Meal planning inputs">
+    <h2>📝 Tell Us About Your Day</h2>
+    <form id="meal-form" novalidate aria-label="Meal planning form">
+
+      <div class="form-grid">
+        <div class="fg">
+          <label for="people">Number of People <span aria-hidden="true">*</span></label>
+          <input type="number" id="people" name="people"
+            min="1" max="20" value="2"
+            aria-required="true" aria-describedby="people-hint">
+          <span class="hint" id="people-hint">1 – 20 people</span>
+        </div>
+
+        <div class="fg">
+          <label for="budget">Daily Budget (₹) <span aria-hidden="true">*</span></label>
+          <input type="number" id="budget" name="budget"
+            min="1" value="500" placeholder="500"
+            aria-required="true" aria-describedby="budget-hint">
+          <span class="hint" id="budget-hint">Total grocery spend for today in INR</span>
+        </div>
+
+        <div class="fg">
+          <label for="time">Available Cooking Time <span aria-hidden="true">*</span></label>
+          <div class="sel-wrap">
+            <select id="time" name="time" aria-required="true">
+              <option value="">Select time…</option>
+              <option value="under-30">Under 30 minutes</option>
+              <option value="30-60" selected>30 – 60 minutes</option>
+              <option value="1-2hrs">1 – 2 hours</option>
+              <option value="2plus">2+ hours</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="fg">
+          <label for="cuisine">Cuisine Preference <span aria-hidden="true">*</span></label>
+          <div class="sel-wrap">
+            <select id="cuisine" name="cuisine" aria-required="true">
+              <option value="">Select cuisine…</option>
+              <option value="Any" selected>Any</option>
+              <option value="Indian">Indian</option>
+              <option value="Italian">Italian</option>
+              <option value="Mexican">Mexican</option>
+              <option value="Chinese">Chinese</option>
+              <option value="Mediterranean">Mediterranean</option>
+              <option value="Thai">Thai</option>
+              <option value="Japanese">Japanese</option>
+              <option value="American">American</option>
+              <option value="Middle Eastern">Middle Eastern</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="fg mt-1">
+        <fieldset style="border:none;padding:0">
+          <legend style="font-size:.875rem;font-weight:500;margin-bottom:.45rem">
+            Dietary Preferences / Restrictions
+          </legend>
+          <div class="chip-group" role="group" aria-label="Dietary restrictions">
+            <label class="chip"><input type="checkbox" name="dietary" value="Vegetarian" id="d-veg"> Vegetarian</label>
+            <label class="chip"><input type="checkbox" name="dietary" value="Vegan" id="d-vegan"> Vegan</label>
+            <label class="chip"><input type="checkbox" name="dietary" value="Gluten-Free" id="d-gf"> Gluten-Free</label>
+            <label class="chip"><input type="checkbox" name="dietary" value="Dairy-Free" id="d-df"> Dairy-Free</label>
+            <label class="chip"><input type="checkbox" name="dietary" value="Nut-Free" id="d-nf"> Nut-Free</label>
+            <label class="chip"><input type="checkbox" name="dietary" value="Halal" id="d-halal"> Halal</label>
+            <label class="chip"><input type="checkbox" name="dietary" value="Low-Carb" id="d-lc"> Low-Carb</label>
+          </div>
+        </fieldset>
+      </div>
+
+      <div class="fg mt-1">
+        <label for="ingredients">Ingredients You Already Have</label>
+        <textarea id="ingredients" name="ingredients"
+          placeholder="e.g. onions, garlic, olive oil, rice, lentils, tomatoes…"
+          aria-describedby="ing-hint" maxlength="500"></textarea>
+        <span class="hint" id="ing-hint">Comma-separated. These will be deducted from your grocery cost.</span>
+      </div>
+
+      <div id="form-errors" role="alert" aria-live="polite" aria-atomic="true"></div>
+
+      <button type="submit" class="btn-primary" id="generate-btn"
+        aria-label="Generate personalized meal plan">
+        ✨ Generate My Meal Plan
+      </button>
+    </form>
+  </section>
+
+  <!-- ── Loading ───────────────────────────────────────────────────── -->
+  <div id="loading" class="hidden" role="status" aria-live="polite" aria-label="Generating meal plan">
+    <div class="spinner" aria-hidden="true"></div>
+    <p>Creating your personalized meal plan…</p>
+    <p style="margin-top:.35rem;font-size:.78rem;color:#aaa">This may take a few seconds</p>
+  </div>
+
+  <!-- ── Results ───────────────────────────────────────────────────── -->
+  <div id="results" class="hidden" aria-live="polite" aria-label="Meal plan results"></div>
+
+  <!-- ── Tests ────────────────────────────────────────────────────── -->
+  <section id="tests-section" class="card" aria-label="Developer unit tests">
+    <details>
+      <summary>🧪 Developer — Run Unit Tests</summary>
+      <div style="margin-top:.9rem">
+        <button type="button" class="btn-ghost" id="run-tests-btn"
+          aria-label="Run all unit tests">Run All Tests</button>
+        <div id="t-results" aria-live="polite" style="margin-top:.85rem"></div>
+      </div>
+    </details>
+  </section>
+
+</main>
+
+<footer>Cooking To-Do List Generator · Powered by Claude AI · All data stays in your browser</footer>
+
+<script>
+'use strict';
+
+// ════════════════════════════════════════════════════════════════════════
+// CONSTANTS
+// ════════════════════════════════════════════════════════════════════════
+
+const API_URL  = 'https://api.anthropic.com/v1/messages';
+const MODEL    = 'claude-sonnet-4-6';
+const MAX_TOK  = 4096;
+
+const CAT_ORDER = ['produce','dairy','protein','pantry','grains','spices','beverages','other'];
+const CAT_ICON  = { produce:'🥦', dairy:'🥛', protein:'🥩', pantry:'🫙', grains:'🌾', spices:'🌶️', beverages:'🧃', other:'📦' };
+const TIME_LABEL = { 'under-30':'Under 30 minutes', '30-60':'30–60 minutes', '1-2hrs':'1–2 hours', '2plus':'2+ hours' };
+
+// ════════════════════════════════════════════════════════════════════════
+// SECURITY — sanitise user-provided strings before DOM insertion
+// ════════════════════════════════════════════════════════════════════════
+
+/** Escape HTML special chars to prevent XSS when inserting into innerHTML. */
+function esc(v) {
+  return String(v)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;')
+    .replace(/'/g,'&#x27;');
+}
+
+/** Strip angle brackets and hard-cap length before embedding in API prompt. */
+function escPrompt(v) {
+  return String(v).trim().slice(0, 500).replace(/[<>]/g,'');
+}
+
+// ════════════════════════════════════════════════════════════════════════
+// INPUT VALIDATION  (pure — no DOM reads)
+// ════════════════════════════════════════════════════════════════════════
+
+/**
+ * Validate all user inputs.
+ * @param {object} inp
+ * @returns {{ valid: boolean, errors: string[] }}
+ */
+function validateInputs(inp) {
+  const errs = [];
+  if (!inp.apiKey || inp.apiKey.trim().length < 10)
+    errs.push('A valid Anthropic API key is required (starts with sk-ant-).');
+  const p = parseInt(inp.people, 10);
+  if (!inp.people || isNaN(p) || p < 1 || p > 20)
+    errs.push('Number of people must be between 1 and 20.');
+  const b = parseFloat(inp.budget);
+  if (!inp.budget || isNaN(b) || b <= 0)
+    errs.push('Daily budget must be a positive number (₹).');
+  if (!inp.time)
+    errs.push('Please select your available cooking time.');
+  if (!inp.cuisine)
+    errs.push('Please select a cuisine preference.');
+  return { valid: errs.length === 0, errors: errs };
+}
+
+// ════════════════════════════════════════════════════════════════════════
+// BUDGET ENGINE  (pure — no DOM reads, independently testable)
+// ════════════════════════════════════════════════════════════════════════
+
+/**
+ * Determine whether net cost is within the user's daily budget.
+ * @param {number} netCost  - cost after deducting owned ingredients
+ * @param {number} budget   - user's stated budget
+ * @returns {{ status:'within'|'over', diff:number, netCost:number, budget:number }}
+ */
+function calcVerdict(netCost, budget) {
+  const diff = budget - netCost;
+  return { status: diff >= 0 ? 'within' : 'over', diff: Math.abs(diff), netCost, budget };
+}
+
+/** Sum estimated_cost across all grocery categories. */
+function sumGroceryCost(list) {
+  let t = 0;
+  for (const items of Object.values(list)) {
+    if (!Array.isArray(items)) continue;
+    for (const it of items) t += Number(it.estimated_cost) || 0;
+  }
+  return t;
+}
+
+/**
+ * Compute how much to deduct for ingredients the user already owns.
+ * Matches case-insensitively against grocery list item names.
+ */
+function calcDeduction(haveList, groceryList) {
+  if (!Array.isArray(haveList) || !haveList.length) return 0;
+  const haveSet = new Set(haveList.map(s => String(s).toLowerCase().trim()));
+  let d = 0;
+  for (const items of Object.values(groceryList)) {
+    if (!Array.isArray(items)) continue;
+    for (const it of items) {
+      if (haveSet.has(String(it.item).toLowerCase().trim()))
+        d += Number(it.estimated_cost) || 0;
+    }
+  }
+  return d;
+}
+
+// ════════════════════════════════════════════════════════════════════════
+// GROCERY UTILITIES  (pure)
+// ════════════════════════════════════════════════════════════════════════
+
+/**
+ * Remove duplicate grocery items (case-insensitive on item name).
+ * Uses a Map for O(n) deduplication; first occurrence wins.
+ * @param {object} list  - { category: [{item,quantity,estimated_cost}] }
+ * @returns {object}     - same shape, duplicates removed
+ */
+function dedupeGrocery(list) {
+  const seen = new Map(); // lowercase name → true
+  const out  = {};
+  for (const [cat, items] of Object.entries(list)) {
+    if (!Array.isArray(items)) { out[cat] = []; continue; }
+    out[cat] = [];
+    for (const it of items) {
+      const key = String(it.item).toLowerCase().trim();
+      if (!seen.has(key)) { seen.set(key, true); out[cat].push(it); }
+    }
+  }
+  return out;
+}
+
+// ════════════════════════════════════════════════════════════════════════
+// PROMPT BUILDER
+// ════════════════════════════════════════════════════════════════════════
+
+const SYSTEM_PROMPT = `You are an expert meal planner, professional chef, and nutritionist.
+Create practical daily meal plans with realistic grocery lists and budget analysis.
+
+RULES (non-negotiable):
+1. Honor ALL dietary restrictions — no exceptions.
+2. Use real Indian supermarket prices in INR (₹).
+3. All three meals' combined prep time must fit the stated available time.
+4. Only mark an ingredient as "already have" if it appears in the user's provided list.
+5. net_cost = gross_grocery_cost − deducted_amount. Numbers must be mathematically correct.
+6. Output ONLY raw JSON — no markdown fences, no explanation, no text outside the JSON object.`;
+
+function buildPrompt(inp) {
+  const dietary = inp.dietary.length ? inp.dietary.join(', ') : 'None';
+  const have    = inp.ingredients.trim() || 'None';
+
+  return `Create a full-day meal plan for ${escPrompt(inp.people)} people.
+
+REQUIREMENTS:
+- People: ${escPrompt(inp.people)}
+- Dietary restrictions: ${escPrompt(dietary)}
+- Daily budget: ₹${escPrompt(inp.budget)}
+- Total cooking time available: ${escPrompt(TIME_LABEL[inp.time] || inp.time)}
+- Cuisine preference: ${escPrompt(inp.cuisine)}
+- Ingredients already at home: ${escPrompt(have)}
+
+Return EXACTLY this JSON (no extra keys, no markdown):
+
+{
+  "meals": {
+    "breakfast": {
+      "name": "Dish name",
+      "description": "One sentence description",
+      "prep_tasks": ["Task 1", "Task 2", "Task 3"],
+      "estimated_cost": 80
+    },
+    "lunch": {
+      "name": "Dish name",
+      "description": "One sentence description",
+      "prep_tasks": ["Task 1", "Task 2", "Task 3", "Task 4"],
+      "estimated_cost": 180
+    },
+    "dinner": {
+      "name": "Dish name",
+      "description": "One sentence description",
+      "prep_tasks": ["Task 1", "Task 2", "Task 3", "Task 4"],
+      "estimated_cost": 220
+    }
+  },
+  "grocery_list": {
+    "produce":   [{"item":"Tomatoes","quantity":"4 medium","estimated_cost":30}],
+    "dairy":     [{"item":"Paneer","quantity":"200g","estimated_cost":60}],
+    "protein":   [{"item":"Chicken","quantity":"500g","estimated_cost":150}],
+    "pantry":    [{"item":"Mustard oil","quantity":"100ml","estimated_cost":25}],
+    "grains":    [{"item":"Basmati rice","quantity":"500g","estimated_cost":55}],
+    "spices":    [{"item":"Cumin seeds","quantity":"50g","estimated_cost":20}],
+    "beverages": [],
+    "other":     []
+  },
+  "substitutions": [
+    {
+      "ingredient": "Key ingredient",
+      "reason": "Why someone might swap it",
+      "alternatives": [
+        {"name":"Alt 1","notes":"Use same quantity, similar taste"},
+        {"name":"Alt 2","notes":"Budget-friendly option"}
+      ]
+    }
+  ],
+  "budget_analysis": {
+    "gross_grocery_cost": 420,
+    "items_already_have": ["Mustard oil","Cumin seeds"],
+    "deducted_amount": 45,
+    "net_cost": 375,
+    "cheaper_swaps": [
+      {"original":"Expensive item","swap":"Cheaper alternative","savings":30,"notes":"Nearly identical result"}
+    ]
+  }
+}
+
+NOTES:
+- Include at least 3–4 substitution entries for commonly varied ingredients.
+- cheaper_swaps should appear when net_cost is close to or over ₹${escPrompt(inp.budget)}.
+- prep_tasks must be actionable cooking steps, not ingredient lists.
+- items_already_have must come ONLY from: "${escPrompt(have)}".`;
+}
+
+// ════════════════════════════════════════════════════════════════════════
+// API CALL
+// ════════════════════════════════════════════════════════════════════════
+
+async function callClaude(apiKey, prompt) {
+  let res;
+  try {
+    res = await fetch(API_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: MODEL,
+        max_tokens: MAX_TOK,
+        system: SYSTEM_PROMPT,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+  } catch (e) {
+    throw new Error(`Network error: ${e.message}. Check your internet connection.`);
+  }
+
+  if (!res.ok) {
+    let msg = `API error ${res.status}`;
+    try { const j = await res.json(); msg = j.error?.message || msg; } catch(_) {}
+    throw new Error(msg);
+  }
+
+  const body    = await res.json();
+  const rawText = body.content?.[0]?.text || '';
+
+  // The model might prepend/append stray text; extract the outermost JSON object.
+  const m = rawText.match(/\{[\s\S]*\}/);
+  if (!m) throw new Error('No valid JSON in API response — please try again.');
+
+  try { return JSON.parse(m[0]); }
+  catch(e) { throw new Error(`JSON parse failed: ${e.message}`); }
+}
+
+// ════════════════════════════════════════════════════════════════════════
+// RENDERING  — user data always flows through esc() before hitting innerHTML
+// ════════════════════════════════════════════════════════════════════════
+
+let _uid = 0;
+const uid = () => `el${++_uid}`;
+
+function renderMealPlan(meals) {
+  const types = ['breakfast','lunch','dinner'];
+  const icons = { breakfast:'🌅', lunch:'☀️', dinner:'🌙' };
+
+  const cards = types.map(t => {
+    const m     = meals[t] || {};
+    const tasks = Array.isArray(m.prep_tasks) ? m.prep_tasks : [];
+    const cost  = Number(m.estimated_cost) || 0;
+
+    const steps = tasks.map(task => {
+      const id = uid();
+      return `<li>
+        <input type="checkbox" id="${id}" aria-label="Complete: ${esc(task)}">
+        <label for="${id}">${esc(task)}</label>
+      </li>`;
+    }).join('');
+
+    return `<div class="meal-card">
+      <div class="meal-type">${icons[t]} ${t.charAt(0).toUpperCase()+t.slice(1)}</div>
+      <div class="dish">${esc(m.name || '—')}</div>
+      <div class="desc">${esc(m.description || '')}</div>
+      <span class="cost-tag">₹${cost}</span>
+      ${steps ? `<div class="steps-label">Prep Steps</div>
+        <ul class="checklist" aria-label="${esc(t)} preparation steps">${steps}</ul>` : ''}
+    </div>`;
+  }).join('');
+
+  return `<div class="sec-title">🍽️ Meal Plan</div>
+    <div class="meals-grid">${cards}</div>`;
+}
+
+function renderGrocery(list, haveArr) {
+  const haveSet = new Set((haveArr || []).map(s => String(s).toLowerCase().trim()));
+
+  // Gather categories: known order first, then any extras the model returned
+  const allCats = [...new Set([...CAT_ORDER, ...Object.keys(list)])];
+  let html = `<div class="sec-title">🛒 Grocery List</div>`;
+  let any  = false;
+
+  for (const cat of allCats) {
+    const items = list[cat];
+    if (!Array.isArray(items) || !items.length) continue;
+    any = true;
+
+    const rows = items.map(it => {
+      const id     = uid();
+      const isHave = haveSet.has(String(it.item).toLowerCase().trim());
+      const cost   = Number(it.estimated_cost) || 0;
+
+      return `<div class="g-item">
+        <input type="checkbox" id="${id}" ${isHave?'checked':''} aria-label="${esc(it.item)}${isHave?' (already have)':''}">
+        <label for="${id}">${esc(it.item)} ${isHave ? '<span class="have-tag">✓ have it</span>' : ''}</label>
+        ${it.quantity ? `<span class="g-qty">${esc(it.quantity)}</span>` : ''}
+        ${cost        ? `<span class="g-cost">₹${cost}</span>`           : ''}
+      </div>`;
+    }).join('');
+
+    const label = cat.charAt(0).toUpperCase() + cat.slice(1);
+    html += `<div class="grocery-cat">
+      <h3>${CAT_ICON[cat]||'📦'} ${esc(label)}</h3>${rows}
+    </div>`;
+  }
+
+  if (!any) html += `<p style="color:var(--muted)">No grocery items returned.</p>`;
+  return html;
+}
+
+function renderSubs(subs) {
+  let html = `<div class="sec-title">🔄 Ingredient Substitutions</div>`;
+  if (!Array.isArray(subs) || !subs.length) {
+    return html + `<p style="color:var(--muted)">No substitutions provided.</p>`;
+  }
+  html += subs.map(s => {
+    const alts = (Array.isArray(s.alternatives) ? s.alternatives : []).map(a =>
+      `<div class="sub-alt"><strong>${esc(a.name||'')}</strong>
+        ${a.notes ? `<span>— ${esc(a.notes)}</span>` : ''}</div>`
+    ).join('');
+    return `<div class="sub-card">
+      <div class="s-name">📌 ${esc(s.ingredient||'')}</div>
+      ${s.reason ? `<div class="s-why">${esc(s.reason)}</div>` : ''}
+      <div class="sub-alts">${alts}</div>
+    </div>`;
+  }).join('');
+  return html;
+}
+
+function renderBudget(ba, userBudget) {
+  const gross    = Number(ba.gross_grocery_cost) || 0;
+  const deducted = Number(ba.deducted_amount)    || 0;
+  // Re-derive net client-side so our budget verdict is always correct
+  const net      = Math.max(0, gross - deducted);
+  const verdict  = calcVerdict(net, userBudget);
+  const isOk     = verdict.status === 'within';
+
+  const verdictText = isOk
+    ? `Within budget — ₹${net.toLocaleString('en-IN')} of ₹${userBudget.toLocaleString('en-IN')} &nbsp;(₹${verdict.diff.toLocaleString('en-IN')} to spare)`
+    : `Over budget by ₹${verdict.diff.toLocaleString('en-IN')} — see swap suggestions below`;
+
+  const swaps = Array.isArray(ba.cheaper_swaps) ? ba.cheaper_swaps : [];
+  const swapHtml = swaps.length ? `
+    <div style="margin-top:.7rem">
+      <strong style="font-size:.82rem">💡 Cheaper Swaps:</strong>
+      <div class="swap-list">${swaps.map(s=>`
+        <div class="swap-row">
+          <span>${esc(s.original||'')}</span>
+          <span class="swap-arr">→</span>
+          <span>${esc(s.swap||'')}</span>
+          ${s.notes ? `<span class="swap-note">(${esc(s.notes)})</span>` : ''}
+          ${s.savings ? `<span class="swap-save">save ₹${Number(s.savings)}</span>` : ''}
+        </div>`).join('')}
+      </div>
+    </div>` : '';
+
+  const haveItems = Array.isArray(ba.items_already_have) ? ba.items_already_have : [];
+
+  return `<div class="sec-title">💰 Budget Analysis</div>
+    <div class="budget-banner ${isOk?'ok':'over'}" role="status" aria-label="Budget verdict">
+      <span class="icon" aria-hidden="true">${isOk?'✅':'⚠️'}</span>
+      <div>
+        <div class="verdict">${verdictText}</div>
+        ${swapHtml}
+      </div>
+    </div>
+
+    <div class="budget-grid">
+      <div class="budget-tile">
+        <div class="tlabel">Gross Grocery Cost</div>
+        <div class="tval">₹${gross.toLocaleString('en-IN')}</div>
+      </div>
+      ${deducted > 0 ? `<div class="budget-tile">
+        <div class="tlabel">Already Have (deducted)</div>
+        <div class="tval" style="color:var(--success)">−₹${deducted.toLocaleString('en-IN')}</div>
+      </div>` : ''}
+      <div class="budget-tile">
+        <div class="tlabel">Net Cost</div>
+        <div class="tval">₹${net.toLocaleString('en-IN')}</div>
+      </div>
+      <div class="budget-tile">
+        <div class="tlabel">Your Budget</div>
+        <div class="tval">₹${userBudget.toLocaleString('en-IN')}</div>
+      </div>
+    </div>
+
+    ${haveItems.length ? `<p style="margin-top:.7rem;font-size:.82rem;color:var(--muted)">
+      <strong>Deducted items:</strong> ${haveItems.map(esc).join(', ')}
+    </p>` : ''}`;
+}
+
+/** Build and mount all four result cards. */
+function renderResults(data, inp) {
+  const budget  = parseFloat(inp.budget) || 0;
+  const ba      = data.budget_analysis || {};
+  const haveArr = Array.isArray(ba.items_already_have) ? ba.items_already_have : [];
+
+  // Deduplicate grocery list once; reuse for both rendering and budget computation
+  const deduped = dedupeGrocery(data.grocery_list || {});
+
+  const wrap = document.getElementById('results');
+  wrap.innerHTML = '';
+
+  const makeCard = (html) => {
+    const d = document.createElement('div');
+    d.className = 'card';
+    d.innerHTML = html;
+    return d;
+  };
+
+  // Budget first (most important)
+  wrap.append(makeCard(renderBudget(ba, budget)));
+  wrap.append(makeCard(renderMealPlan(data.meals || {})));
+  wrap.append(makeCard(renderGrocery(deduped, haveArr)));
+  wrap.append(makeCard(renderSubs(data.substitutions)));
+
+  // Action bar
+  const bar = document.createElement('div');
+  bar.className = 'action-bar';
+  bar.innerHTML = `
+    <button type="button" class="btn-ghost" onclick="window.print()" aria-label="Print meal plan">🖨️ Print</button>
+    <button type="button" class="btn-ghost" id="new-plan-btn" aria-label="Start a new meal plan">🔄 New Plan</button>`;
+  wrap.append(bar);
+
+  bar.querySelector('#new-plan-btn').addEventListener('click', () => {
+    wrap.classList.add('hidden');
+    wrap.innerHTML = '';
+    document.getElementById('meal-form').reset();
+    document.getElementById('input-section').scrollIntoView({ behavior:'smooth' });
+  });
+
+  // Wire checkbox checked→strike-through for prep steps
+  wrap.querySelectorAll('.checklist input[type="checkbox"]').forEach(cb => {
+    cb.addEventListener('change', () => {
+      const lbl = cb.nextElementSibling;
+      if (lbl) lbl.style.opacity = cb.checked ? '.4' : '1';
+    });
+  });
+
+  // Wire grocery checkboxes
+  wrap.querySelectorAll('.g-item input[type="checkbox"]').forEach(cb => {
+    cb.addEventListener('change', () => {
+      const lbl = cb.nextElementSibling;
+      if (lbl) { cb.checked ? lbl.classList.add('done') : lbl.classList.remove('done'); }
+    });
+    // Mark pre-checked (already-have) items visually
+    if (cb.checked) { const lbl = cb.nextElementSibling; if (lbl) lbl.classList.add('done'); }
+  });
+}
+
+// ════════════════════════════════════════════════════════════════════════
+// ERROR HELPERS
+// ════════════════════════════════════════════════════════════════════════
+
+function showFormErrors(errors) {
+  const el = document.getElementById('form-errors');
+  el.innerHTML = `<div class="err-block"><ul>${errors.map(e=>`<li>${esc(e)}</li>`).join('')}</ul></div>`;
+  el.scrollIntoView({ behavior:'smooth', block:'nearest' });
+}
+function clearFormErrors() { document.getElementById('form-errors').innerHTML = ''; }
+
+function showApiError(msg) {
+  const r = document.getElementById('results');
+  r.innerHTML = `<div class="card" role="alert" style="border-color:var(--danger-bdr)">
+    <h2 style="color:var(--danger)">⚠️ Could Not Generate Meal Plan</h2>
+    <p style="margin-top:.5rem">${esc(msg)}</p>
+    <p style="margin-top:.45rem;font-size:.845rem;color:var(--muted)">
+      Check your API key, ensure you have credits, and try again.
+    </p>
+  </div>`;
+  r.classList.remove('hidden');
+}
+
+// ════════════════════════════════════════════════════════════════════════
+// UNIT TESTS  (pure functions only — no DOM access)
+// ════════════════════════════════════════════════════════════════════════
+
+const TESTS = [];
+const test  = (name, fn) => TESTS.push({ name, fn });
+const ok    = (cond, msg) => { if (!cond) throw new Error(msg || 'assertion failed'); };
+
+test('Budget: over (600 vs 500)', () => {
+  const r = calcVerdict(600, 500);
+  ok(r.status === 'over',  `status='${r.status}', want 'over'`);
+  ok(r.diff   === 100,     `diff=${r.diff}, want 100`);
+});
+
+test('Budget: within (400 vs 500)', () => {
+  const r = calcVerdict(400, 500);
+  ok(r.status === 'within', `status='${r.status}', want 'within'`);
+  ok(r.diff   === 100,      `diff=${r.diff}, want 100`);
+});
+
+test('Budget: exactly at limit (500 vs 500)', () => {
+  const r = calcVerdict(500, 500);
+  ok(r.status === 'within', 'exact limit must be within');
+  ok(r.diff   === 0,        `diff=${r.diff}, want 0`);
+});
+
+test('Budget: zero cost is always within', () => {
+  const r = calcVerdict(0, 200);
+  ok(r.status === 'within', 'zero cost should be within');
+});
+
+test('Validation: empty inputs all rejected', () => {
+  const r = validateInputs({ apiKey:'', people:'', budget:'', time:'', cuisine:'' });
+  ok(!r.valid, 'should be invalid');
+  ok(r.errors.length >= 4, `want ≥4 errors, got ${r.errors.length}: ${r.errors.join(' | ')}`);
+});
+
+test('Validation: valid inputs accepted', () => {
+  const r = validateInputs({ apiKey:'sk-ant-validkeyxxx', people:'2', budget:'500', time:'30-60', cuisine:'Indian' });
+  ok(r.valid, `should be valid; errors: ${r.errors.join(' | ')}`);
+  ok(r.errors.length === 0, 'no errors expected');
+});
+
+test('Validation: people=0 rejected', () => {
+  const r = validateInputs({ apiKey:'sk-ant-x', people:'0', budget:'500', time:'30-60', cuisine:'Indian' });
+  ok(!r.valid, 'people=0 should be invalid');
+});
+
+test('Grocery dedup: exact case duplicates removed', () => {
+  const g = {
+    produce: [{ item:'Tomato', quantity:'2', estimated_cost:20 }],
+    other:   [{ item:'Tomato', quantity:'1', estimated_cost:10 }]
+  };
+  const d = dedupeGrocery(g);
+  const n = Object.values(d).flat().length;
+  ok(n === 1, `want 1 item, got ${n}`);
+});
+
+test('Grocery dedup: case-insensitive', () => {
+  const g = {
+    produce: [{ item:'tomato', quantity:'2', estimated_cost:20 }],
+    other:   [{ item:'Tomato', quantity:'1', estimated_cost:10 }]
+  };
+  const d = dedupeGrocery(g);
+  const n = Object.values(d).flat().length;
+  ok(n === 1, `want 1 item after case-insensitive dedup, got ${n}`);
+});
+
+test('sumGroceryCost: correct total', () => {
+  const g = {
+    produce: [{ item:'A', quantity:'1', estimated_cost:50 }],
+    dairy:   [{ item:'B', quantity:'1', estimated_cost:30 }],
+    other:   []
+  };
+  ok(sumGroceryCost(g) === 80, `want 80, got ${sumGroceryCost(g)}`);
+});
+
+test('calcDeduction: matches case-insensitively', () => {
+  const g = {
+    pantry: [{ item:'Olive Oil', quantity:'1tbsp', estimated_cost:25 }],
+    spices: [{ item:'Cumin',     quantity:'1tsp',  estimated_cost:10 }]
+  };
+  const d = calcDeduction(['olive oil', 'garlic'], g);
+  ok(d === 25, `want 25, got ${d}`);
+});
+
+test('calcDeduction: empty have-list returns 0', () => {
+  const g = { pantry: [{ item:'Oil', quantity:'1', estimated_cost:30 }] };
+  ok(calcDeduction([], g) === 0, 'empty list should deduct nothing');
+  ok(calcDeduction(null, g) === 0, 'null should deduct nothing');
+});
+
+test('esc(): escapes XSS payload', () => {
+  const bad = '<script>alert("xss")</script>';
+  const out = esc(bad);
+  ok(!out.includes('<script>'), 'raw script tag must not survive');
+  ok(out.includes('&lt;script&gt;'), 'must be HTML-escaped');
+});
+
+test('escPrompt(): strips angle brackets and caps at 500 chars', () => {
+  const long = 'a'.repeat(600) + '<b>';
+  const out  = escPrompt(long);
+  ok(out.length <= 500, `want ≤500 chars, got ${out.length}`);
+  ok(!out.includes('<') && !out.includes('>'), 'must strip angle brackets');
+});
+
+function runTests() {
+  return TESTS.map(t => {
+    try   { t.fn(); return { name:t.name, pass:true }; }
+    catch (e) { return { name:t.name, pass:false, err:e.message }; }
+  });
+}
+
+function renderTestResults(results) {
+  const passed = results.filter(r => r.pass).length;
+  const rows   = results.map(r => `
+    <div class="t-row">
+      <span class="${r.pass?'t-pass':'t-fail'}" aria-hidden="true">${r.pass?'✓':'✗'}</span>
+      <span class="t-name">${esc(r.name)}</span>
+      ${!r.pass ? `<span class="t-err">${esc(r.err||'')}</span>` : ''}
+    </div>`).join('');
+
+  const color = passed === results.length ? 'color:var(--success)' : 'color:var(--danger)';
+  document.getElementById('t-results').innerHTML =
+    `<div>${rows}</div>
+     <div id="t-summary" style="${color}">${passed}/${results.length} tests passed</div>`;
+}
+
+// ════════════════════════════════════════════════════════════════════════
+// FORM DATA COLLECTION
+// ════════════════════════════════════════════════════════════════════════
+
+function collectInputs() {
+  return {
+    apiKey:      document.getElementById('api-key').value.trim(),
+    people:      document.getElementById('people').value,
+    budget:      document.getElementById('budget').value,
+    time:        document.getElementById('time').value,
+    cuisine:     document.getElementById('cuisine').value,
+    dietary:     [...document.querySelectorAll('input[name="dietary"]:checked')].map(c => c.value),
+    ingredients: document.getElementById('ingredients').value
+  };
+}
+
+// ════════════════════════════════════════════════════════════════════════
+// FORM SUBMIT HANDLER
+// ════════════════════════════════════════════════════════════════════════
+
+async function handleSubmit(e) {
+  e.preventDefault();
+  clearFormErrors();
+
+  const inp = collectInputs();
+  const { valid, errors } = validateInputs(inp);
+  if (!valid) { showFormErrors(errors); return; }
+
+  const btn      = document.getElementById('generate-btn');
+  const loading  = document.getElementById('loading');
+  const results  = document.getElementById('results');
+
+  loading.classList.remove('hidden');
+  results.classList.add('hidden');
+  results.innerHTML = '';
+  btn.disabled    = true;
+  btn.textContent = '⏳ Generating…';
+
+  loading.scrollIntoView({ behavior:'smooth', block:'center' });
+
+  try {
+    const prompt = buildPrompt(inp);
+    const data   = await callClaude(inp.apiKey, prompt);
+
+    loading.classList.add('hidden');
+    results.classList.remove('hidden');
+    renderResults(data, inp);
+    results.scrollIntoView({ behavior:'smooth', block:'start' });
+  } catch (err) {
+    loading.classList.add('hidden');
+    showApiError(err.message);
+    results.scrollIntoView({ behavior:'smooth', block:'start' });
+  } finally {
+    btn.disabled    = false;
+    btn.textContent = '✨ Generate My Meal Plan';
+  }
+}
+
+// ════════════════════════════════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════════════════════════════════
+
+function init() {
+  document.getElementById('meal-form').addEventListener('submit', handleSubmit);
+
+  // Toggle API key show/hide
+  const keyInput  = document.getElementById('api-key');
+  const toggleBtn = document.getElementById('toggle-key');
+  toggleBtn.addEventListener('click', () => {
+    const hidden = keyInput.type === 'password';
+    keyInput.type          = hidden ? 'text' : 'password';
+    toggleBtn.textContent  = hidden ? 'Hide' : 'Show';
+    toggleBtn.setAttribute('aria-pressed', String(hidden));
+  });
+
+  // Selecting "Vegan" implicitly includes Vegetarian
+  document.getElementById('d-vegan').addEventListener('change', function () {
+    if (this.checked) document.getElementById('d-veg').checked = true;
+  });
+
+  // Unit tests
+  document.getElementById('run-tests-btn').addEventListener('click', () => {
+    renderTestResults(runTests());
+  });
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
